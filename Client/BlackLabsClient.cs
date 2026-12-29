@@ -2,6 +2,8 @@ using System;
 using System.IO;
 using Audio.SpatialSystem;
 using BepInEx;
+using EFT;
+using EFT.UI.Matchmaker;
 using BepInEx.Logging;
 using BepInEx.Unity.IL2CPP;
 using HarmonyLib;
@@ -14,7 +16,7 @@ using UnityEngine.SceneManagement;
 
 namespace Pradus.BlackLabs;
 
-[BepInPlugin("com.pradus.blacklabs", "pradus-BlackLabs", "1.0.0")]
+[BepInPlugin("com.pradus.blacklabs", "pradus-BlackLabs", "1.0.1")]
 public class Plugin : BasePlugin
 {
     internal static ManualLogSource Logger = null!;
@@ -23,7 +25,7 @@ public class Plugin : BasePlugin
     {
         Logger = Log;
         DarkNavMesh.Load();
-        foreach (var patch in new[] { typeof(NavMeshPatch), typeof(NoTimeChoicePatch), typeof(IsLabPatch), typeof(SoundPatch) })
+        foreach (var patch in new[] { typeof(NavMeshPatch), typeof(NoTimeChoicePatch), typeof(IsLabPatch), typeof(SoundPatch), typeof(DarkChancePatch), typeof(NewRaidPatch) })
         {
             // One failing must not take the others with it.
             try { Harmony.CreateAndPatchAll(patch, "com.pradus.blacklabs"); }
@@ -52,6 +54,49 @@ internal static class IsLabPatch
     {
         if (IsDark(location)) __result = true;
     }
+}
+
+// With showOnMap off the server part leaves the dark Lab linked to The Lab, which keeps it off the map screen.
+// The game then swaps the two by character level when a raid starts. This swaps them by chance instead, at every level.
+[HarmonyPatch(typeof(LocationLevelVariants), nameof(LocationLevelVariants.ApplyLevelVariantResolution))]
+internal static class DarkChancePatch
+{
+    // The game can run this more than once for one raid, so the roll is kept until the map screen opens again.
+    internal static bool? Rolled;
+
+    // The server part's config.json, when the server is in the game's folder. Otherwise 5.
+    private static float Chance()
+    {
+        try
+        {
+            var config = Path.Combine(Path.GetDirectoryName(Application.dataPath)!, "SPT_Runtime", "user", "mods", "BlackLabs", "config.json");
+            return System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(config))!["darkChancePercent"]!.GetValue<float>();
+        }
+        catch { return 5; }
+    }
+
+    private static void Postfix(RaidSettings raidSettings, LocationSettings locationSettings)
+    {
+        try
+        {
+            if (raidSettings == null || locationSettings == null || raidSettings.Side == ESideType.Savage) return;
+            if (raidSettings.SelectedLocation?.Id is not ("laboratory" or "laboratory_dark")) return;
+            if (!LocationLevelVariants.TryGetLocation(locationSettings, "laboratory", out var lab)
+                || !LocationLevelVariants.TryGetLocation(locationSettings, "laboratory_dark", out var dark)) return;
+            if (string.IsNullOrEmpty(lab.HighLevelLocationId)) return; // showOnMap is on: the player's pick stands
+
+            Rolled ??= UnityEngine.Random.Range(0f, 100f) < Chance();
+            raidSettings.SelectedLocation = Rolled.Value ? dark : lab;
+            Plugin.Logger.LogInfo(Rolled.Value ? "This Lab raid is dark" : "This Lab raid is normal");
+        }
+        catch (Exception e) { Plugin.Logger.LogError($"Dark Lab chance failed: {e}"); }
+    }
+}
+
+[HarmonyPatch(typeof(MatchMakerSelectionLocationScreen), nameof(MatchMakerSelectionLocationScreen.ShowInternal))]
+internal static class NewRaidPatch
+{
+    private static void Prefix() => DarkChancePatch.Rolled = null;
 }
 
 // The game's dark Lab has no walkable areas (NavMesh) for its AI scene, so bots shoot but can't take a step.

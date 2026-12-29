@@ -17,6 +17,15 @@ No game files are included or changed. When the game starts, the mod writes one 
 
 SPT 5.0.x with game version 1.3.5.1. It needs both its server part and its client part, and no other mods. Don't combine it with another mod that adds the dark Lab to the map screen.
 
+## Settings
+
+`SPT_Runtime/user/mods/BlackLabs/config.json`. Restart the server and the game after changing it.
+
+- `showOnMap` (default `true`): show The Lab (Dark) on the map screen as its own map.
+- `darkChancePercent` (default `5`): only used when `showOnMap` is `false`. The Lab (Dark) is then hidden, and each raid you start on The Lab has this chance, in percent, of being the dark Lab. It applies at every level. `0` means never, `100` means always.
+
+The game part reads the chance from this file, so it expects the server in the game's own folder. With the server elsewhere the chance is 5.
+
 ## Installation
 
 1. Close the game and the SPT server.
