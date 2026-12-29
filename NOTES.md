@@ -11,7 +11,7 @@ Everything here comes from studying the game's and the server's own files. The c
 
 ## Checked
 
-- 1.0.1, server part, on a copy of the server with no other mods: with `showOnMap` off the links, names and marker stay as the server has them and only the dark Lab's entry rule and minimum level change; with it on the maps are as in 1.0.0. The chance itself runs in the game and had not been played when this was written.
+- 1.0.1, server part, on a copy of the server with no other mods: with `showOnMap` off the links, names and marker stay as the server has them and only the dark Lab's entry rule and minimum level change; with it on the maps are as in 1.0.0. The author then started one Lab raid with the chance at 100 on 2026-12-29, with their other mods installed: it loaded into the dark Lab, and the log showed the pick, the walking data and the sound data in use. A chance between 0 and 100 was not played.
 
 - Server part, on a copy of the server with no other mods: both maps, their level limits, the keycard, the marker and the name in all 20 languages, as sent to the game.
 - Client part, in the game (1.3.5.1) with no other mods: the author played one dark Lab raid on 2026-12-29 and found everything working as intended. About four minutes in, the log showed the walking data and the dark Lab's own sound data in use, with no errors or crash. Longer raids have not been checked. The crash itself was never reproduced on purpose, so its link to the wrong file is a strong inference.
